@@ -65,10 +65,3 @@ echo "-------------------------------------------------"
 
 # 4. Display results
 echo "Job finished successfully."
-echo "================================================="
-echo "Output is located in the '$OUTPUT_DIR' directory."
-echo "Each file 'part-xxxxx' contains results from one reducer."
-echo ""
-echo "--- Sample Output (first 10 lines from all part-files) ---"
-cat ${OUTPUT_DIR}/part-* | head -n 10
-echo "-------------------------------------------------"
