@@ -1,0 +1,42 @@
+syntax = "proto3";
+
+service UnionGraphService {
+  // Submit/merge an adjacency list into the server's combined graph.
+  rpc SubmitGraph(SubmitGraphRequest) returns (SubmitGraphResponse) {}
+
+  // Decision queries:
+  rpc HasIndependentSet(HasKRequest) returns (HasIndependentSetResponse) {}
+  rpc HasMatching(HasKRequest) returns (HasMatchingResponse) {}
+}
+
+message AdjacencyEntry {
+  int64 node = 1;
+  repeated int64 neighbors = 2;
+}
+
+message SubmitGraphRequest {
+  repeated AdjacencyEntry adj = 1;
+  string client_id = 2; // (optional) "clientA"/"clientB" if you want to tag submits
+}
+
+message SubmitGraphResponse {
+  bool ok = 1;
+  uint64 node_count = 2;
+  uint64 edge_count = 3; // undirected edges (each counted once)
+}
+
+message HasKRequest {
+  uint64 k = 1;
+}
+
+message HasIndependentSetResponse {
+  bool result = 1;
+  uint64 witness_size = 2;
+  repeated int64 witness_nodes = 3; // one witness, if result==true
+}
+
+message HasMatchingResponse {
+  bool result = 1;
+  uint64 matching_size = 2;
+  repeated int64 matched_flat = 3; // [u1,v1,u2,v2,...] (2*size)
+}
