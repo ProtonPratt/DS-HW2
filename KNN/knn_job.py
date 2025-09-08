@@ -3,9 +3,12 @@
 import sys
 import math
 from map_reduce_framework import MapReduce
+import os
+import shutil
+import heapq
 
 # Global variable to hold the full dataset, simulating a distributed cache
-K = 10
+K = None
 ALL_POINTS = []
 
 def load_all_points(filename):
@@ -34,11 +37,24 @@ def map_function(filename, lines):
             continue
         query_point = [float(p) for p in line.strip().split(',')]
         query_point_key = tuple(query_point) # Use tuple as a hashable key
+        
+        heap = []
 
         for point in ALL_POINTS:
             dist = euclidean_distance(query_point, point)
-            # Emit: (query_point, (distance, neighbor_point))
-            mapped_data.append((query_point_key, (dist, point)))
+            # mapped_data.append((query_point_key, (dist, point)))
+            
+            # Combine step: maintain a min-heap of size K
+            if len(heap) < K:
+                heapq.heappush(heap, (-dist, point))
+            else:
+                if dist < -heap[0][0]:
+                    heapq.heappop(heap)
+                    heapq.heappush(heap, (-dist, point))
+        
+        for neg_dist, point in heap:
+            mapped_data.append((query_point_key, (-neg_dist, point)))
+    
     return mapped_data
 
 def reduce_function(key, values):
@@ -76,4 +92,36 @@ if __name__ == "__main__":
     # Instantiate and run the MapReduce job.
     # The mappers will process the queries_file.
     mr_job = MapReduce(map_function, reduce_function)
-    mr_job.run([queries_file], output_dir)
+    
+    # Here divide the input file into chunks for mappers
+    temp_q_dir = "temp_queries"
+    os.makedirs(temp_q_dir, exist_ok=True)
+    num_cores = 32  # Adjust based on your machine
+    with open(queries_file, 'r') as f:
+        lines = f.readlines()
+    chunk_size = max(1, len(lines) // num_cores)
+    input_chunks = [lines[i:i + chunk_size] for i in range(0, len(lines), chunk_size)]
+    input_files = []
+    for idx, chunk in enumerate(input_chunks):
+        temp_file = f"temp_queries_{idx}.txt"
+        temp_file = os.path.join(temp_q_dir, temp_file)
+        with open(temp_file, 'w') as tf:
+            tf.writelines(chunk)
+        input_files.append(temp_file)
+    
+    mr_job.run(input_files, output_dir)
+    
+    # combine all the parts into a single output file
+    with open(os.path.join(output_dir, "results.txt"), 'w') as out_f:
+        part_files = sorted([f for f in os.listdir(output_dir) if f.startswith("part-")])
+        for part_file in part_files:
+            with open(os.path.join(output_dir, part_file), 'r') as pf:
+                out_f.writelines(pf.readlines())
+                
+    # remove the part files
+    for part_file in part_files:
+        os.remove(os.path.join(output_dir, part_file))
+    
+    # remove the temp queries directory
+    shutil.rmtree(temp_q_dir)
+    print(f"K-NN results written to {os.path.join(output_dir, 'knn_output.txt')}")

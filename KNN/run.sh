@@ -11,28 +11,17 @@ OUTPUT_DIR="knn_output"
 # --- Script Logic ---
 
 # Check for the correct number of arguments
-if [ "$#" -ne 3 ]; then
+if [ "$#" -ne 4 ]; then
     echo "Error: Invalid number of arguments."
-    echo "Usage: ./run.sh <points_csv_path> <queries_csv_path> <K>"
+    echo "Usage: ./run.sh <points_csv_path> <queries_csv_path> <K> <output_dir>"
     exit 1
-fi
-
-# Check for the correct Python command
-PYTHON_CMD=python3
-if ! command -v $PYTHON_CMD &> /dev/null
-then
-    PYTHON_CMD=python
-    if ! command -v $PYTHON_CMD &> /dev/null
-    then
-        echo "Error: Python not found. Please install Python 3."
-        exit 1
-    fi
 fi
 
 # Assign arguments to variables
 POINTS_FILE=$1
 QUERIES_FILE=$2
 K=$3
+OUTPUT_DIR=$4
 
 echo "================================================="
 echo " Starting K-NN MapReduce Job (From Scratch) "
@@ -41,6 +30,7 @@ echo "Parameters:"
 echo "  Points Dataset:        $POINTS_FILE"
 echo "  Queries Dataset:       $QUERIES_FILE"
 echo "  K (Nearest Neighbors): $K"
+echo "  Output Directory:      $OUTPUT_DIR"
 echo "-------------------------------------------------"
 
 # 1. Validate that input files exist
@@ -65,7 +55,8 @@ echo "-------------------------------------------------"
 
 # 3. Run the MapReduce job
 echo "[STEP 3/3] Executing the MapReduce job..."
-$PYTHON_CMD knn_job.py $POINTS_FILE $QUERIES_FILE $OUTPUT_DIR $K
+python knn_job.py $POINTS_FILE $QUERIES_FILE $OUTPUT_DIR $K
+
 if [ $? -ne 0 ]; then
     echo "Error: MapReduce job failed. Aborting."
     exit 1

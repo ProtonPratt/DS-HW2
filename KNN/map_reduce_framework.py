@@ -122,14 +122,14 @@ class MapReduce:
             for key, value in sorted_data:
                 if key != current_key and current_key is not None:
                     for out_key, out_val in self.reduce_func(current_key, values):
-                        f.write(f"{out_key}\t{out_val}\n")
+                        f.write(f"{out_key}:{out_val}\n")
                     values = []
                 current_key = key
                 values.append(value)
             
             if current_key is not None:
                 for out_key, out_val in self.reduce_func(current_key, values):
-                    f.write(f"{out_key}\t{out_val}\n")
+                    f.write(f"{out_key}:{out_val}\n")
 
     def _cleanup(self):
         """Removes the temporary directory."""
