@@ -1,0 +1,40 @@
+// File: graph_service.proto
+syntax = "proto3";
+
+import "google/protobuf/empty.proto";
+
+package graphquery;
+
+// The service definition for graph queries.
+service GraphQueryService {
+  // Client RPC to submit a graph (as a list of edges).
+  // The server will add these edges to its internal union graph.
+  rpc SubmitGraph(Graph) returns (google.protobuf.Empty) {}
+
+  // Queries if the union graph has an independent set of at least size k.
+  rpc HasIndependentSet(QueryRequest) returns (QueryResponse) {}
+
+  // Queries if the union graph has a matching of at least size k.
+  rpc HasMatching(QueryRequest) returns (QueryResponse) {}
+}
+
+// Represents a single edge in the graph.
+message Edge {
+  int32 u = 1;
+  int32 v = 2;
+}
+
+// Represents a graph as a list of edges for submission.
+message Graph {
+  repeated Edge edges = 1;
+}
+
+// Request message for both queries, containing the integer k.
+message QueryRequest {
+  int32 k = 1;
+}
+
+// Response message for both queries, returning a boolean result.
+message QueryResponse {
+  bool result = 1;
+}
